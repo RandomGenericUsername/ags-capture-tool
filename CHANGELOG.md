@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.7.3 — 2026-11-29
+
+The icon call sites move to the surface-aware platform chain and the dev pin
+moves to `ags-platform` `v1.4.0` (`contracts` stays `v0.12.0`). No visible
+change: the `capture-tool` group is the same `dark-glass` art.
+
+### Changed
+
+- `ui/shared/icons.ts` and `ui/shared/recording-cluster.tsx` declare ONE
+  `iconByVariant("capture-tool", "dark-glass", …)` ref each and resolve it
+  through `resolveIcon` from `ags-platform/adapters/icon`; the retired
+  two-argument calls (`registryProvider.resolve(group, variant)` and
+  `registry.resolve(group, variant)`) are gone. The cluster draws the tagged
+  `IconSource` (`file` | `name` | blank) instead of a bare path.
+- `Makefile`, the CI tag checkout, the conformance pin test and `README.md`
+  move `AGS_PLATFORM_VERSION` from `v1.1.0` to `v1.4.0` and name the
+  `.dev/ags-platform/v1.4.0` symlink path.
+- `tests/ts/platform-consumption.test.ts` pins the surface-aware call shape
+  (`iconByVariant("capture-tool", "dark-glass", …)` + `resolveIcon`) and the
+  absence of the retired calls and the `"system-"` variant convention.
+
+### Unchanged
+
+- The appearance plane, the `appearance-refresh` protocol, the backend, the
+  overlay and `style.css` are untouched. The corpus group is single-surface,
+  so the artifact name and the runtime icon path stay the same.
+
 ## v0.7.2 — 2026-11-12
 
 The dev pin moves to `ags-platform` `v1.1.0` / `contracts` `v0.12.0`, the

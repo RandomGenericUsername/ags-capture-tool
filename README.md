@@ -49,7 +49,7 @@ Node in the stock-runner gates.
 ## Appearance plane
 
 The app consumes the Generations v3 Appearance plane (`contracts` v0.12.0 /
-`ags-platform` v1.1.0). Palette, skin and mode are ONE immutable generation
+`ags-platform` v1.4.0). Palette, skin and mode are ONE immutable generation
 behind `$XDG_STATE_HOME/dotfiles/current`. One module-level
 `createAppearance({ configDir: "ags-capture" })` watches that one hop, verifies
 `current/manifest.json`, reads `current/appearance/ags-capture.css` plus
@@ -60,6 +60,19 @@ USER-priority provider. `main()` calls `appearance.apply()`; there is no split
 The settings panel width is CSS-owned: `style.css` remains the bundled glass
 fallback and its `min-width: 560px` governs the panel. The app reads no capture
 layout token.
+
+## Icons
+
+The generated capture glyphs are the corpus `capture-tool` group, which the
+`schema_major 2` manifest declares on the `dark-glass` surface (a single-surface
+group, so its artifacts keep the unprefixed `capture-tool-<variant>.svg` name).
+Both consumers — the classic window's rail/page glyphs and the recording
+cluster's pause/play/stop panel glyphs — declare ONE `iconByVariant(
+"capture-tool", "dark-glass", …)` ref and resolve it through the platform's
+chain (`resolveIcon`). The app never reads the manifest or builds an artifact
+path by hand: the chain maps the variant to the runtime-emitted artifact under
+`$XDG_STATE_HOME/dotfiles/current/icons`, blanks a wrong-surface request
+loudly, and answers with a tagged `IconSource` (`file` | `name`) or blank.
 
 ## Runtime contract: `appearance-refresh`
 
@@ -101,13 +114,13 @@ appearance provider reloads.
 
 ## Local development
 
-The program tuple is `ags-platform` `v1.1.0` / `contracts` `v0.12.0`, local-only
+The program tuple is `ags-platform` `v1.4.0` / `contracts` `v0.12.0`, local-only
 in this run. The local gates symlink both under `.dev/` (gitignored): the
 platform from `../ags-platform`, and contracts from `../contracts` via `make
 conformance`.
 
 ```sh
-ln -s ../../../ags-platform .dev/ags-platform/v1.1.0   # or use AGS_PLATFORM_DEV
+ln -s ../../../ags-platform .dev/ags-platform/v1.4.0   # or use AGS_PLATFORM_DEV
 make test          # pure unit + copied app tests (Node only)
 make conformance   # manifest + handler + template gate
 make backend       # Python backend pytest suite (uv)

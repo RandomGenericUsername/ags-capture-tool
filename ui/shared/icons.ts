@@ -1,10 +1,17 @@
 import { Gtk } from "ags/gtk4"
-// The platform's registry-backed IconProvider (spine AD-4/AD-7) replaces the
-// app-local lib/icon-registry.ts copy: the same rendered-icon pipeline the bar
-// and hypr-pano consume, so a palette change restyles this window too. The
-// provider answers with a tagged `IconSource` — a rendered `file` or a symbolic
-// `name` (AD-18); only a file is usable here.
-import { registryProvider } from "ags-platform/adapters/icon"
+// The platform's icon chain (spine AD-4/AD-7) replaces the app-local
+// lib/icon-registry.ts copy: the same rendered-icon pipeline the bar and
+// hypr-pano consume, so a palette change restyles this window too. A ref
+// declares the group AND the surface it sits on — the surface is part of the
+// address since REQ-149 — and the chain answers with a tagged `IconSource` (a
+// rendered `file` or a symbolic `name`, AD-18) or a blank that renders nothing.
+// Only a file is usable here; a `name` degrades to the button's text label.
+import {
+  iconByVariant,
+  resolveIcon,
+  type IconRef,
+  type IconSource,
+} from "ags-platform/adapters/icon"
 
 // ---------------------------------------------------------------------------
 // Icons: resolved through the platform icon provider. Every button keeps its
@@ -35,6 +42,19 @@ export type IconVariant =
   | "speaker"
   | "mic"
   | "info"
+
+/**
+ * The capture-tool group sits on the `dark-glass` panel surface (the corpus
+ * declares `surface: "dark-glass"`; it is a single-surface group, so the
+ * artifact name keeps the unprefixed `<stem>.svg` form). The ref below pairs
+ * the group with this surface ONCE — a glyph can never be resolved for another
+ * surface's ink, and a wrong-surface request blanks loudly on the platform.
+ */
+const CAPTURE_ICON_REF: IconRef<IconVariant> = iconByVariant(
+  "capture-tool",
+  "dark-glass",
+  (variant: IconVariant) => variant,
+)
 
 /** One icon-bearing box: the image it currently holds, and how to rebuild it. */
 export interface IconSlot {
@@ -67,9 +87,9 @@ export function createIconSlots(): IconSlots {
 }
 
 export function captureIcon(variant: IconVariant, size: number): Gtk.Widget | null {
-  // The provider returns an `IconSource`; a symbolic `name` (bare desktop, no
+  // The chain returns an `IconSource`; a symbolic `name` (bare desktop, no
   // rendered art) has no path to load here, so it falls back to the text label.
-  const source = registryProvider.resolve("capture-tool", variant)
+  const source: IconSource | null = resolveIcon(CAPTURE_ICON_REF, variant)
   const path = source !== null && source.kind === "file" ? source.path : null
   if (path === null) return null
   try {

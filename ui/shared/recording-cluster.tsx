@@ -9,7 +9,12 @@
 // ---------------------------------------------------------------------------
 
 import { Gtk } from "ags/gtk4"
-import { registry } from "ags-platform/adapters/icon-registry"
+import {
+  iconByVariant,
+  resolveIcon,
+  type IconRef,
+  type IconSource,
+} from "ags-platform/adapters/icon"
 import type { ClusterLabels } from "ags-platform/ports/capture-cluster"
 import {
   hudControlPlacement,
@@ -54,8 +59,24 @@ const DEFAULT_LABELS: ResolvedLabels = {
 
 type ClusterIcon = "pause" | "play" | "stop"
 
-function iconPath(variant: ClusterIcon): string {
-  return registry.resolve("capture-tool", variant) ?? ""
+/**
+ * The cluster's panel glyphs are the `capture-tool` group on the `dark-glass`
+ * surface (one single-surface group in the corpus, so the artifact keeps its
+ * unprefixed `<stem>.svg` name). One ref for all three: the surface is
+ * declared here, not repeated at every draw.
+ */
+const CLUSTER_ICON: IconRef<ClusterIcon> = iconByVariant(
+  "capture-tool",
+  "dark-glass",
+  (variant: ClusterIcon) => variant,
+)
+
+/** Draw a tagged `IconSource`; a blank clears the image instead of throwing. */
+function applyIconSource(image: Gtk.Image | null, source: IconSource | null): void {
+  if (image === null) return
+  if (source === null) image.set_from_file("")
+  else if (source.kind === "file") image.set_from_file(source.path)
+  else image.set_from_icon_name(source.name)
 }
 
 export function RecordingCluster(
@@ -85,15 +106,15 @@ export function RecordingCluster(
   let popupStopImage: Gtk.Image | null = null
 
   function refreshToggleIcons(): void {
-    const path = iconPath(paused ? "play" : "pause")
-    inlineToggleImage?.set_from_file(path)
-    popupToggleImage?.set_from_file(path)
+    const source = resolveIcon(CLUSTER_ICON, paused ? "play" : "pause")
+    applyIconSource(inlineToggleImage, source)
+    applyIconSource(popupToggleImage, source)
   }
 
   function refreshStopIcons(): void {
-    const path = iconPath("stop")
-    inlineStopImage?.set_from_file(path)
-    popupStopImage?.set_from_file(path)
+    const source = resolveIcon(CLUSTER_ICON, "stop")
+    applyIconSource(inlineStopImage, source)
+    applyIconSource(popupStopImage, source)
   }
 
   function refreshIcons(): void {

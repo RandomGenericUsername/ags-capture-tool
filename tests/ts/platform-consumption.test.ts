@@ -88,13 +88,39 @@ test("the capture icons resolve through the platform IconProvider", () => {
   assert.match(
     icons,
     /from "ags-platform\/adapters\/icon"/,
-    "ui/shared/icons.ts must import the platform registry-backed IconProvider",
+    "ui/shared/icons.ts must import the platform icon chain",
   )
   assert.match(
     icons,
-    /registryProvider\.resolve\(/,
-    "ui/shared/icons.ts must resolve the capture-tool group through registryProvider",
+    /iconByVariant\(\s*"capture-tool",\s*"dark-glass",/,
+    "the capture-tool group must be declared on its corpus surface (dark-glass)",
   )
+  assert.match(
+    icons,
+    /resolveIcon\(/,
+    "ui/shared/icons.ts must resolve the capture-tool group through the platform chain",
+  )
+  assert.doesNotMatch(
+    icons,
+    /registryProvider\.resolve\(/,
+    "the retired two-argument provider call must not survive",
+  )
+})
+
+test("the recording-cluster panel glyphs use the same surface-aware chain", () => {
+  const cluster = read(resolve(ROOT, "ui/shared/recording-cluster.tsx"))
+  assert.match(
+    cluster,
+    /iconByVariant\(\s*"capture-tool",\s*"dark-glass",/,
+    "the cluster glyphs are the capture-tool group on dark-glass",
+  )
+  assert.match(cluster, /resolveIcon\(CLUSTER_ICON,/, "the cluster resolves via the chain")
+  assert.doesNotMatch(
+    cluster,
+    /registry\.resolve\(/,
+    "the retired two-argument registry call must not survive",
+  )
+  assert.doesNotMatch(cluster, /"system-/, 'no "system-" variant convention may survive')
 })
 
 // ---------------------------------------------------------------------------

@@ -62,7 +62,7 @@
 - [OPS-010-runtime-v061-note/ticket.md](./OPS-010-runtime-v061-note/ticket.md) — Refresh the EPIC-002 status note after runtime v0.6.1 | `done` | worktree .worktrees/OPS-010/, branch ticket/OPS-010-runtime-v061-note
 - [OPS-011-platform-v101-pin/ticket.md](./OPS-011-platform-v101-pin/ticket.md) — Bump the local ags-platform pin to v1.0.1 | `done` | worktree .worktrees/OPS-011/, branch ticket/OPS-011-platform-v101-pin | gates green: unit 10, validation 2, TS 404, conformance 17, backend 114, bundle 2,118,400 B, typecheck 0 in-tree
 - [OPS-012-program-tuple-v110-v0120/ticket.md](./OPS-012-program-tuple-v110-v0120/ticket.md) — Bump the program tuple to ags-platform v1.1.0 / contracts v0.12.0 | `done` | worktree .worktrees/OPS-012/, branch ticket/OPS-012-program-tuple-v110-v0120 | gates green: unit 10, validation 2, TS 404, conformance 17, backend 114, bundle 2,121,408 B, typecheck 0 in-tree | released v0.7.2
-- [OPS-013-icon-surface-migration/ticket.md](./OPS-013-icon-surface-migration/ticket.md) — Migrate the capture-tool icon call sites to the surface-aware platform chain (slice 7.2) | `in-progress` | worktree .worktrees/OPS-013/, branch ticket/OPS-013-icon-surface-migration | pin ags-platform v1.4.0, `capture-tool` group on `dark-glass`
+- [OPS-013-icon-surface-migration/ticket.md](./OPS-013-icon-surface-migration/ticket.md) — Migrate the capture-tool icon call sites to the surface-aware platform chain (slice 7.2) | `done` | worktree .worktrees/OPS-013/, branch ticket/OPS-013-icon-surface-migration | pin ags-platform v1.4.0, `capture-tool` group on `dark-glass`; gates green: unit 10, validation 2, TS 410, conformance 17, backend 114, bundle 2,220,800 B, typecheck 0 in-tree | released v0.7.3
 
 ## Spikes
 

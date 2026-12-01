@@ -1,5 +1,46 @@
 # Changelog
 
+## v0.7.4 — 2026-12-01
+
+Every icon resolution moves to the LIVE manifest the runtime emits, the app
+declares its icon usage, and the dev pin moves to `ags-platform` `v1.8.1`
+(`contracts` stays `v0.12.0`). No visible change: the `capture-tool` group is
+the same `dark-glass` art.
+
+### Changed
+
+- `ui/shared/icons.ts` and `ui/shared/recording-cluster.tsx` resolve their ONE
+  `iconByVariant("capture-tool", "dark-glass", …)` ref through
+  `runtimeResolveIcon` from `ags-platform/adapters/icon-runtime`, which reads
+  `$XDG_STATE_HOME/dotfiles/current/icons/icons.json` (REQ-153). The bundled
+  projection behind `resolveIcon` / `registryProvider` is now only the
+  pre-converge fallback and is no longer imported by the app; the ref
+  constructors and `IconRef`/`IconSource` types come from the pure
+  `ags-platform/ports/icon-source`. The text-label fallback for a symbolic
+  `name` is unchanged.
+- `icon-consumers.yaml` (new, repo root) is the version-1 consumer
+  declaration: `id: capture`, `surfaces: [dark-glass]`, `groups:
+  [capture-tool]`, one `Capture tool` / `window` category over the group. The
+  group is shared with the Python notifier (`bin/capture-tool`), which draws
+  `camera-accent`, `video-accent` and `warning-caution` through the same
+  rendered manifest.
+- `tests/ts/icon-consumers.test.ts` (new) executes
+  `readIconConsumerDeclaration` on the real file (id/surface/group unions,
+  resolved category surface) and lints it against the pinned corpus manifest.
+- `Makefile`, the CI tag checkout, the conformance pin test and `README.md`
+  move `AGS_PLATFORM_VERSION` from `v1.4.0` to `v1.8.1` and name the
+  `.dev/ags-platform/v1.8.1` symlink path. `make deps` now also installs the
+  `yaml` parser (`--no-save`) for the declaration test.
+- `tests/ts/platform-consumption.test.ts` pins the runtime provider import and
+  `runtimeResolveIcon` calls, and refuses the bundled-projection facade in both
+  icon consumers.
+
+### Unchanged
+
+- The appearance plane, the `appearance-refresh` protocol, the backend, the
+  overlay and `style.css` are untouched. The corpus group is single-surface, so
+  the artifact name and the runtime icon path stay the same.
+
 ## v0.7.3 — 2026-11-29
 
 The icon call sites move to the surface-aware platform chain and the dev pin

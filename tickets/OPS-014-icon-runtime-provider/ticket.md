@@ -2,7 +2,7 @@
 id: OPS-014
 title: "Resolve capture icons from the live runtime manifest and declare the consumer"
 kind: ops-task
-status: in-progress
+status: done
 lane: direct
 links:
   openspec: none
@@ -87,6 +87,31 @@ Gates command (worktree root, foreground):
 AGS_PLATFORM_DEV=/home/inumaki/Development/dotfiles/ags-platform \
 CONTRACTS_ROOT=/home/inumaki/Development/dotfiles/contracts make gates
 ```
+
+## Dangling variant references
+
+`capture-tool` carries 17 corpus variants (`ags-platform/icons.json`). What
+draws what:
+
+| Drawn by | Variants |
+| --- | --- |
+| AGS UI (`ui/shared/icons.ts` rail/page glyphs) | `camera`, `video` |
+| AGS UI (`ui/shared/recording-cluster.tsx`) | `pause`, `play`, `stop` |
+| Python notifier (`bin/capture-tool`, `NOTIFY_VARIANTS`) | `camera-accent`, `video-accent`, `warning-caution` |
+
+Dangling, reported here and deliberately NOT deleted (corpus art is not this
+repo's to remove):
+
+- `warning` — corpus variant no consumer draws (the notifier uses the tinted
+  `warning-caution` instead).
+- `region`, `monitor`, `window`, `clipboard`, `save`, `speaker`, `mic`, `info`
+  — declared in the `IconVariant` union but never passed to `captureIcon` /
+  `withIcon`; `save`/`clipboard` appear elsewhere only as screenshot-output
+  setting values, and `region`/`window`/`monitor` as capture-target
+  vocabulary, not icon variants.
+- The three notifier variants are Python-owned constants outside the
+  TypeScript union by design; they are covered by the shared group
+  declaration, not by `IconVariant`.
 
 ## Release
 

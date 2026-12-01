@@ -1,13 +1,17 @@
 .PHONY: help platform-dev contracts-dev deps types test-deps test conformance backend ci bundle typecheck gates clean
 
-# The program tuple this app builds/tests against (AD-31/AD-34). v1.4.0 is the
+# The program tuple this app builds/tests against (AD-31/AD-34). v1.8.1 is the
 # surface-aware icon chain (`IconRef.surface`, `iconByStateKey(group, surface,
 # key)` / `iconByVariant(group, surface, fn)`, `schemaVersion: 2` manifest gate)
-# with per-surface styles, on the Generations v3 appearance tuple; contracts
-# v0.12.0 ships the required window group. The tuple is LOCAL-ONLY in this run:
-# local gates symlink it from .dev/ (gitignored), CI checks out the tags
-# explicitly.
-AGS_PLATFORM_VERSION := v1.4.0
+# resolved through the LIVE runtime manifest
+# (`runtimeResolveIcon` / `runtimeResolveVariant` from
+# `ags-platform/adapters/icon-runtime`, the bundled projection only as the
+# pre-converge fallback) plus the tool-side consumer declaration
+# (`ports/icon-consumers`, `category.surface ?? ICON_SURFACE_FOR_CONTEXT`), on
+# the Generations v3 appearance tuple; contracts v0.12.0 ships the required
+# window group. The tuple is LOCAL-ONLY in this run: local gates symlink it
+# from .dev/ (gitignored), CI checks out the tags explicitly.
+AGS_PLATFORM_VERSION := v1.8.1
 CONTRACTS_VERSION := v0.12.0
 AGS_PLATFORM_REPO := https://github.com/RandomGenericUsername/ags-platform.git
 AGS_PLATFORM_DEV ?=
@@ -27,8 +31,8 @@ help:
 	@echo "make ci           stock-runner gates: test + conformance + backend"
 	@echo "make gates        all local gates: ci + bundle + typecheck"
 	@echo ""
-	@echo "Local-only platform v1.4.0 / contracts v0.12.0 tuple: put checkouts/symlinks at"
-	@echo "  .dev/ags-platform/v1.4.0  (or AGS_PLATFORM_DEV=/path/to/ags-platform)"
+	@echo "Local-only platform v1.8.1 / contracts v0.12.0 tuple: put checkouts/symlinks at"
+	@echo "  .dev/ags-platform/v1.8.1  (or AGS_PLATFORM_DEV=/path/to/ags-platform)"
 	@echo "and .dev/contracts/v0.12.0 (make conformance links ../contracts, or set CONTRACTS_ROOT)."
 
 # The platform shortcut. It MUST point outside node_modules: Node refuses to
@@ -74,12 +78,16 @@ contracts-dev:
 	fi; \
 	[ -f "$(CONTRACTS_FETCH_DIR)/schemas/ags-app-manifest.schema.json" ] || { echo "FAIL: contracts-dev: no schema at $(CONTRACTS_FETCH_DIR)" >&2; exit 1; }
 
-# TypeScript for the local typecheck and stock test-typecheck. Installed
-# --no-save so no lockfile or node_modules is committed.
+# TypeScript for the local typecheck and stock test-typecheck, plus the `yaml`
+# parser the consumer-declaration test uses to read `icon-consumers.yaml` (the
+# declaration is YAML by convention; a hand-rolled parser in a test would be
+# the thing under test). Installed --no-save so no lockfile or node_modules is
+# committed. ONE install command: a second `npm install --no-save` would prune
+# the first as extraneous.
 deps:
-	@if [ ! -x node_modules/.bin/tsc ]; then \
-		echo "==> deps: installing typescript@5.9 (npm install --no-save, gitignored)"; \
-		npm install --no-save --no-package-lock typescript@5.9 >/dev/null || exit 1; \
+	@if [ ! -x node_modules/.bin/tsc ] || [ ! -d node_modules/yaml ]; then \
+		echo "==> deps: installing typescript@5.9 + yaml@2 (npm install --no-save, gitignored)"; \
+		npm install --no-save --no-package-lock typescript@5.9 yaml@2 >/dev/null || exit 1; \
 	fi
 
 # @types/node lives under tests/ on purpose: the app config pins `"types": []`,

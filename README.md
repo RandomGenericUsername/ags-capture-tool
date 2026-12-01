@@ -30,6 +30,7 @@ are backend contracts, not the AGS app identity.
 ```text
 app.tsx                  AGS entry point (instance capture)
 app.manifest.json        identity tuple
+icon-consumers.yaml      icon-usage declaration (group/surface/category)
 lib/                     pure appearance/refresh core
 ui/appearance.ts         the process-wide per-window appearance registry
 ui/classic/              ClassicWindow + screenshot/recording/settings pages
@@ -49,7 +50,7 @@ Node in the stock-runner gates.
 ## Appearance plane
 
 The app consumes the Generations v3 Appearance plane (`contracts` v0.12.0 /
-`ags-platform` v1.4.0). Palette, skin and mode are ONE immutable generation
+`ags-platform` v1.8.1). Palette, skin and mode are ONE immutable generation
 behind `$XDG_STATE_HOME/dotfiles/current`. One module-level
 `createAppearance({ configDir: "ags-capture" })` watches that one hop, verifies
 `current/manifest.json`, reads `current/appearance/ags-capture.css` plus
@@ -69,10 +70,21 @@ group, so its artifacts keep the unprefixed `capture-tool-<variant>.svg` name).
 Both consumers — the classic window's rail/page glyphs and the recording
 cluster's pause/play/stop panel glyphs — declare ONE `iconByVariant(
 "capture-tool", "dark-glass", …)` ref and resolve it through the platform's
-chain (`resolveIcon`). The app never reads the manifest or builds an artifact
-path by hand: the chain maps the variant to the runtime-emitted artifact under
-`$XDG_STATE_HOME/dotfiles/current/icons`, blanks a wrong-surface request
-loudly, and answers with a tagged `IconSource` (`file` | `name`) or blank.
+LIVE manifest chain (`runtimeResolveIcon`, `ags-platform/adapters/icon-runtime`).
+The app never reads the manifest or builds an artifact path by hand: the chain
+reads the manifest the runtime emits at
+`$XDG_STATE_HOME/dotfiles/current/icons/icons.json` (the platform's bundled
+projection is only the pre-converge fallback), maps the variant to the
+runtime-emitted artifact under that directory, blanks a wrong-surface request
+loudly, and answers with a tagged `IconSource` (`file` | `name`) or blank. A
+symbolic `name` degrades to the button's text label.
+
+The group is shared with the preserved Python notifier (`bin/capture-tool`),
+which draws three tinted variants (`camera-accent`, `video-accent`,
+`warning-caution`) through the same rendered manifest. Both consumers paint
+`dark-glass`, so `icon-consumers.yaml` (version 1, id `capture`) declares ONE
+window category over the group; the declaration is the tool-side contract the
+icon workbench reads, not a runtime input.
 
 ## Runtime contract: `appearance-refresh`
 
@@ -114,13 +126,13 @@ appearance provider reloads.
 
 ## Local development
 
-The program tuple is `ags-platform` `v1.4.0` / `contracts` `v0.12.0`, local-only
+The program tuple is `ags-platform` `v1.8.1` / `contracts` `v0.12.0`, local-only
 in this run. The local gates symlink both under `.dev/` (gitignored): the
 platform from `../ags-platform`, and contracts from `../contracts` via `make
 conformance`.
 
 ```sh
-ln -s ../../../ags-platform .dev/ags-platform/v1.4.0   # or use AGS_PLATFORM_DEV
+ln -s ../../../ags-platform .dev/ags-platform/v1.8.1   # or use AGS_PLATFORM_DEV
 make test          # pure unit + copied app tests (Node only)
 make conformance   # manifest + handler + template gate
 make backend       # Python backend pytest suite (uv)

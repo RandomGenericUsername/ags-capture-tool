@@ -9,12 +9,16 @@
 // ---------------------------------------------------------------------------
 
 import { Gtk } from "ags/gtk4"
+// The live-manifest chain (REQ-153): the same `capture-tool` / `dark-glass`
+// ref as the window rail, resolved against the manifest the runtime EMITS at
+// `$XDG_STATE_HOME/dotfiles/current/icons/icons.json` rather than the bundled
+// projection. The ref types/constructors are the pure port.
+import { runtimeResolveIcon } from "ags-platform/adapters/icon-runtime"
 import {
   iconByVariant,
-  resolveIcon,
   type IconRef,
   type IconSource,
-} from "ags-platform/adapters/icon"
+} from "ags-platform/ports/icon-source"
 import type { ClusterLabels } from "ags-platform/ports/capture-cluster"
 import {
   hudControlPlacement,
@@ -106,13 +110,13 @@ export function RecordingCluster(
   let popupStopImage: Gtk.Image | null = null
 
   function refreshToggleIcons(): void {
-    const source = resolveIcon(CLUSTER_ICON, paused ? "play" : "pause")
+    const source = runtimeResolveIcon(CLUSTER_ICON, paused ? "play" : "pause")
     applyIconSource(inlineToggleImage, source)
     applyIconSource(popupToggleImage, source)
   }
 
   function refreshStopIcons(): void {
-    const source = resolveIcon(CLUSTER_ICON, "stop")
+    const source = runtimeResolveIcon(CLUSTER_ICON, "stop")
     applyIconSource(inlineStopImage, source)
     applyIconSource(popupStopImage, source)
   }

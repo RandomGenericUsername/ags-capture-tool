@@ -83,22 +83,32 @@ test("no app-local icon-registry copy survives", () => {
   )
 })
 
-test("the capture icons resolve through the platform IconProvider", () => {
+test("the capture icons resolve through the live runtime provider", () => {
   const icons = read(resolve(ROOT, "ui/shared/icons.ts"))
   assert.match(
     icons,
-    /from "ags-platform\/adapters\/icon"/,
-    "ui/shared/icons.ts must import the platform icon chain",
+    /from "ags-platform\/adapters\/icon-runtime"/,
+    "ui/shared/icons.ts must import the LIVE manifest chain (REQ-153)",
+  )
+  assert.match(
+    icons,
+    /runtimeResolveIcon\(CAPTURE_ICON_REF, variant\)/,
+    "captureIcon must resolve through runtimeResolveIcon, not the bundled projection",
   )
   assert.match(
     icons,
     /iconByVariant\(\s*"capture-tool",\s*"dark-glass",/,
     "the capture-tool group must be declared on its corpus surface (dark-glass)",
   )
-  assert.match(
+  assert.doesNotMatch(
     icons,
-    /resolveIcon\(/,
-    "ui/shared/icons.ts must resolve the capture-tool group through the platform chain",
+    /from "ags-platform\/adapters\/icon"/,
+    "the bundled-projection facade is the fallback, not the app's source (REQ-153)",
+  )
+  assert.doesNotMatch(
+    icons,
+    /[^a-zA-Z]resolveIcon\(/,
+    "the bundled-projection resolveIcon must not be called by the app",
   )
   assert.doesNotMatch(
     icons,
@@ -114,7 +124,21 @@ test("the recording-cluster panel glyphs use the same surface-aware chain", () =
     /iconByVariant\(\s*"capture-tool",\s*"dark-glass",/,
     "the cluster glyphs are the capture-tool group on dark-glass",
   )
-  assert.match(cluster, /resolveIcon\(CLUSTER_ICON,/, "the cluster resolves via the chain")
+  assert.match(
+    cluster,
+    /runtimeResolveIcon\(CLUSTER_ICON,/,
+    "the cluster resolves via the live manifest chain",
+  )
+  assert.doesNotMatch(
+    cluster,
+    /from "ags-platform\/adapters\/icon"/,
+    "the cluster must not read the bundled projection facade (REQ-153)",
+  )
+  assert.doesNotMatch(
+    cluster,
+    /[^a-zA-Z]resolveIcon\(/,
+    "the bundled-projection resolveIcon must not be called by the cluster",
+  )
   assert.doesNotMatch(
     cluster,
     /registry\.resolve\(/,

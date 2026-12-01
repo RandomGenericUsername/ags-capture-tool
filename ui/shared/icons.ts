@@ -6,12 +6,20 @@ import { Gtk } from "ags/gtk4"
 // address since REQ-149 — and the chain answers with a tagged `IconSource` (a
 // rendered `file` or a symbolic `name`, AD-18) or a blank that renders nothing.
 // Only a file is usable here; a `name` degrades to the button's text label.
+//
+// LIVE MANIFEST (REQ-153). Resolution goes through `runtimeResolveIcon`, which
+// reads the manifest the runtime EMITS at
+// `$XDG_STATE_HOME/dotfiles/current/icons/icons.json`. The platform's bundled
+// `icons.json` projection is only the pre-converge fallback, so a corpus group
+// added after a platform tag is visible without a platform release. The ref
+// constructors and types are the pure port; only the resolve step is bound to
+// GLib.
+import { runtimeResolveIcon } from "ags-platform/adapters/icon-runtime"
 import {
   iconByVariant,
-  resolveIcon,
   type IconRef,
   type IconSource,
-} from "ags-platform/adapters/icon"
+} from "ags-platform/ports/icon-source"
 
 // ---------------------------------------------------------------------------
 // Icons: resolved through the platform icon provider. Every button keeps its
@@ -87,9 +95,10 @@ export function createIconSlots(): IconSlots {
 }
 
 export function captureIcon(variant: IconVariant, size: number): Gtk.Widget | null {
-  // The chain returns an `IconSource`; a symbolic `name` (bare desktop, no
-  // rendered art) has no path to load here, so it falls back to the text label.
-  const source: IconSource | null = resolveIcon(CAPTURE_ICON_REF, variant)
+  // The live-manifest chain returns an `IconSource`; a symbolic `name` (bare
+  // desktop, no rendered art) has no path to load here, so it falls back to
+  // the text label.
+  const source: IconSource | null = runtimeResolveIcon(CAPTURE_ICON_REF, variant)
   const path = source !== null && source.kind === "file" ? source.path : null
   if (path === null) return null
   try {

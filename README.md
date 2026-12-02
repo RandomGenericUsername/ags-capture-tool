@@ -30,7 +30,9 @@ are backend contracts, not the AGS app identity.
 ```text
 app.tsx                  AGS entry point (instance capture)
 app.manifest.json        identity tuple
-icon-consumers.yaml      icon-usage declaration (group/surface/category)
+icon-consumer.yaml       the authored consumer manifest (slots/panels/scripts)
+icon-consumer.json       generated from the YAML by `make consumer` (the app import)
+consumer-registry.json   generated code seam (state/value/condition/action names)
 lib/                     pure appearance/refresh core
 ui/appearance.ts         the process-wide per-window appearance registry
 ui/classic/              ClassicWindow + screenshot/recording/settings pages
@@ -50,7 +52,7 @@ Node in the stock-runner gates.
 ## Appearance plane
 
 The app consumes the Generations v3 Appearance plane (`contracts` v0.12.0 /
-`ags-platform` v1.8.1). Palette, skin and mode are ONE immutable generation
+`ags-platform` v1.9.0). Palette, skin and mode are ONE immutable generation
 behind `$XDG_STATE_HOME/dotfiles/current`. One module-level
 `createAppearance({ configDir: "ags-capture" })` watches that one hop, verifies
 `current/manifest.json`, reads `current/appearance/ags-capture.css` plus
@@ -68,11 +70,13 @@ The generated capture glyphs are the corpus `capture-tool` group, which the
 `schema_major 2` manifest declares on the `dark-glass` surface (a single-surface
 group, so its artifacts keep the unprefixed `capture-tool-<variant>.svg` name).
 Both consumers — the classic window's rail/page glyphs and the recording
-cluster's pause/play/stop panel glyphs — declare ONE `iconByVariant(
-"capture-tool", "dark-glass", …)` ref and resolve it through the platform's
-LIVE manifest chain (`runtimeResolveIcon`, `ags-platform/adapters/icon-runtime`).
-The app never reads the manifest or builds an artifact path by hand: the chain
-reads the manifest the runtime emits at
+cluster's pause/play/stop panel glyphs — bind a SLOT from the app's
+`icon-consumer.yaml` (`capture-camera`/`capture-video`/`capture-pause`/
+`capture-play`/`capture-stop`) and resolve it through the platform's LIVE
+manifest chain (`runtimeResolveIcon`, `ags-platform/adapters/icon-runtime`).
+The group/surface come from the slot, so no widget repeats them. The app never
+reads the corpus manifest or builds an artifact path by hand: the chain reads
+the manifest the runtime emits at
 `$XDG_STATE_HOME/dotfiles/current/icons/icons.json` (the platform's bundled
 projection is only the pre-converge fallback), maps the variant to the
 runtime-emitted artifact under that directory, blanks a wrong-surface request
@@ -81,10 +85,15 @@ symbolic `name` degrades to the button's text label.
 
 The group is shared with the preserved Python notifier (`bin/capture-tool`),
 which draws three tinted variants (`camera-accent`, `video-accent`,
-`warning-caution`) through the same rendered manifest. Both consumers paint
-`dark-glass`, so `icon-consumers.yaml` (version 1, id `capture`) declares ONE
-window category over the group; the declaration is the tool-side contract the
-icon workbench reads, not a runtime input.
+`warning-caution`) through the same rendered manifest and keeps its own
+constants. The AGS app authors ONE `icon-consumer.yaml` (version 1, id
+`capture`, doc 118 §4): the `capture-window` panel with the slots
+`capture-camera`, `capture-video`, `capture-pause`, `capture-play`,
+`capture-stop` (group `capture-tool`, surface `dark-glass`, literal variants),
+plus a `scripts:` section declaring the notifier's three variants for the
+engine/bench. `make consumer` builds `icon-consumer.json` +
+`consumer-registry.json`; the widgets resolve slots from the JSON, not from a
+hardcoded group/surface.
 
 ## Runtime contract: `appearance-refresh`
 
@@ -126,14 +135,16 @@ appearance provider reloads.
 
 ## Local development
 
-The program tuple is `ags-platform` `v1.8.1` / `contracts` `v0.12.0`, local-only
+The program tuple is `ags-platform` `v1.9.0` / `contracts` `v0.12.0`, local-only
 in this run. The local gates symlink both under `.dev/` (gitignored): the
 platform from `../ags-platform`, and contracts from `../contracts` via `make
 conformance`.
 
 ```sh
-ln -s ../../../ags-platform .dev/ags-platform/v1.8.1   # or use AGS_PLATFORM_DEV
+ln -s ../../../ags-platform .dev/ags-platform/v1.9.0   # or use AGS_PLATFORM_DEV
 make test          # pure unit + copied app tests (Node only)
+make consumer      # regenerate icon-consumer.json + consumer-registry.json
+make consumer-check  # fail when the generated consumer artifacts are stale
 make conformance   # manifest + handler + template gate
 make backend       # Python backend pytest suite (uv)
 make typecheck     # LOCAL desktop stack: ags + GIR declarations

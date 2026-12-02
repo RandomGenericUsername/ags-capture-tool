@@ -14,12 +14,21 @@ import { Gtk } from "ags/gtk4"
 // added after a platform tag is visible without a platform release. The ref
 // constructors and types are the pure port; only the resolve step is bound to
 // GLib.
+// The manifest binds the glyphs (doc 118 §4): group, surface, variant and size
+// come from the `capture-camera`/`capture-video`/`capture-pause`/`capture-play`/
+// `capture-stop` slots in `icon-consumer.yaml`, through the build-generated
+// `icon-consumer.json`. The widget names a SLOT; it never repeats the group or
+// surface. A missing slot falls back to the pre-manifest address in
+// `lib/consumer.ts`, so the rail still paints.
 import { runtimeResolveIcon } from "ags-platform/adapters/icon-runtime"
 import {
   iconByVariant,
   type IconRef,
   type IconSource,
 } from "ags-platform/ports/icon-source"
+import { captureGlyphSlot, type CaptureSlotId } from "./consumer"
+
+export type { CaptureSlotId }
 
 // ---------------------------------------------------------------------------
 // Icons: resolved through the platform icon provider. Every button keeps its
@@ -38,31 +47,19 @@ import {
 // surface and focus alive across a refresh.
 // ---------------------------------------------------------------------------
 
-// Frozen `capture-tool` icon variants (design.md §1).
-export type IconVariant =
-  | "camera"
-  | "video"
-  | "region"
-  | "monitor"
-  | "window"
-  | "clipboard"
-  | "save"
-  | "speaker"
-  | "mic"
-  | "info"
+// The slot ids (and their variant names) live in `icon-consumer.yaml`; the
+// pure lookup in `lib/consumer.ts` is the only place the pre-manifest address
+// remains as a fallback.
 
 /**
- * The capture-tool group sits on the `dark-glass` panel surface (the corpus
- * declares `surface: "dark-glass"`; it is a single-surface group, so the
- * artifact name keeps the unprefixed `<stem>.svg` form). The ref below pairs
- * the group with this surface ONCE — a glyph can never be resolved for another
- * surface's ink, and a wrong-surface request blanks loudly on the platform.
+ * The ref for a manifest slot: the group and surface come from the slot, not
+ * from this module. A wrong-surface request still blanks loudly inside the
+ * platform chain; the manifest is reviewed against the corpus at build.
  */
-const CAPTURE_ICON_REF: IconRef<IconVariant> = iconByVariant(
-  "capture-tool",
-  "dark-glass",
-  (variant: IconVariant) => variant,
-)
+export function captureSlotRef(id: CaptureSlotId): IconRef<CaptureSlotId> {
+  const glyph = captureGlyphSlot(id)
+  return iconByVariant(glyph.group, glyph.surface, () => glyph.variant)
+}
 
 /** One icon-bearing box: the image it currently holds, and how to rebuild it. */
 export interface IconSlot {
@@ -94,20 +91,21 @@ export function createIconSlots(): IconSlots {
   }
 }
 
-export function captureIcon(variant: IconVariant, size: number): Gtk.Widget | null {
+export function captureIcon(id: CaptureSlotId): Gtk.Widget | null {
+  const glyph = captureGlyphSlot(id)
   // The live-manifest chain returns an `IconSource`; a symbolic `name` (bare
   // desktop, no rendered art) has no path to load here, so it falls back to
   // the text label.
-  const source: IconSource | null = runtimeResolveIcon(CAPTURE_ICON_REF, variant)
+  const source: IconSource | null = runtimeResolveIcon(captureSlotRef(id), id)
   const path = source !== null && source.kind === "file" ? source.path : null
   if (path === null) return null
   try {
     // Gtk.Image + pixel_size (bar precedent): forces the SVG to render at
-    // exactly `size` px. Gtk.Picture + set_size_request is NOT equivalent —
-    // the request is only a minimum and the 1024px SVG natural size still
-    // drives measurement, inflating every tile to screen scale.
+    // exactly the slot's size. Gtk.Picture + set_size_request is NOT
+    // equivalent — the request is only a minimum and the 1024px SVG natural
+    // size still drives measurement, inflating every tile to screen scale.
     const image = Gtk.Image.new_from_file(path)
-    image.set_pixel_size(size)
+    image.set_pixel_size(glyph.size)
     image.set_halign(Gtk.Align.CENTER)
     image.set_valign(Gtk.Align.CENTER)
     return image
@@ -119,9 +117,10 @@ export function captureIcon(variant: IconVariant, size: number): Gtk.Widget | nu
 
 /**
  * Prepend the resolved icon to a button-content box (label stays as fallback)
- * and register the slot for live palette refreshes.
+ * and register the slot for live palette refreshes. The size is the manifest
+ * slot's declared size.
  */
-export function withIcon(variant: IconVariant, size: number, slots: IconSlots) {
+export function withIcon(id: CaptureSlotId, slots: IconSlots) {
   return (self: Gtk.Box) => {
     let current: Gtk.Widget | null = null
 
@@ -133,7 +132,7 @@ export function withIcon(variant: IconVariant, size: number, slots: IconSlots) {
 
     const refresh = () => {
       clear()
-      const icon = captureIcon(variant, size)
+      const icon = captureIcon(id)
       if (icon !== null) {
         self.prepend(icon)
         current = icon

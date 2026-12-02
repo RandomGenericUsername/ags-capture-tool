@@ -92,13 +92,18 @@ test("the capture icons resolve through the live runtime provider", () => {
   )
   assert.match(
     icons,
-    /runtimeResolveIcon\(CAPTURE_ICON_REF, variant\)/,
-    "captureIcon must resolve through runtimeResolveIcon, not the bundled projection",
+    /runtimeResolveIcon\(captureSlotRef\(id\), id\)/,
+    "captureIcon must resolve the manifest slot through runtimeResolveIcon",
   )
   assert.match(
     icons,
-    /iconByVariant\(\s*"capture-tool",\s*"dark-glass",/,
-    "the capture-tool group must be declared on its corpus surface (dark-glass)",
+    /import \{ captureGlyphSlot, type CaptureSlotId \} from "\.\/consumer"/,
+    "the group/surface/variant come from the consumer manifest slot",
+  )
+  assert.match(
+    icons,
+    /iconByVariant\(glyph\.group, glyph\.surface,/,
+    "the ref is built from the slot's declared group/surface",
   )
   assert.doesNotMatch(
     icons,
@@ -121,13 +126,18 @@ test("the recording-cluster panel glyphs use the same surface-aware chain", () =
   const cluster = read(resolve(ROOT, "ui/shared/recording-cluster.tsx"))
   assert.match(
     cluster,
-    /iconByVariant\(\s*"capture-tool",\s*"dark-glass",/,
-    "the cluster glyphs are the capture-tool group on dark-glass",
+    /import \{ captureSlotRef, type CaptureSlotId \} from "\.\/icons"/,
+    "the cluster binds manifest slots, not a hardcoded group/surface",
   )
   assert.match(
     cluster,
-    /runtimeResolveIcon\(CLUSTER_ICON,/,
-    "the cluster resolves via the live manifest chain",
+    /runtimeResolveIcon\(captureSlotRef\(id\), id\)/,
+    "the cluster resolves each slot via the live manifest chain",
+  )
+  assert.doesNotMatch(
+    cluster,
+    /iconByVariant/,
+    "the cluster no longer declares its own group/surface ref",
   )
   assert.doesNotMatch(
     cluster,

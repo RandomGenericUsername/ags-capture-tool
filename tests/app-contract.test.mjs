@@ -269,9 +269,9 @@ test("the contracts v0.12.0 manifest schema agrees with the platform", () => {
   )
 })
 
-test("the Makefile pins the v1.8.1 platform / v0.12.0 contracts tuple", () => {
+test("the Makefile pins the v1.9.0 platform / v0.12.0 contracts tuple", () => {
   const makefile = readText("Makefile")
-  assert.match(makefile, /^AGS_PLATFORM_VERSION := v1\.8\.1$/m)
+  assert.match(makefile, /^AGS_PLATFORM_VERSION := v1\.9\.0$/m)
   assert.match(makefile, /^CONTRACTS_VERSION := v0\.12\.0$/m)
 })
 
@@ -318,7 +318,7 @@ test("every live window registers an icon-rebuilding, size-reasserting surface",
   // EPIC-002: the field pages use symbolic icons from the shared dropdown
   // primitive, so they no longer take the window's image slots. The window's
   // own rail tabs still do, and that is what the appearance surface rebuilds.
-  assert.match(window, /withIcon\("camera", 18, iconSlots\)/, "the window's rail icons use the shared slots")
+  assert.match(window, /withIcon\("capture-camera", iconSlots\)/, "the window's rail icons use the shared slots")
   assert.match(window, /<ScreenshotPage/)
   assert.match(window, /<RecordingPage/)
 })
@@ -327,7 +327,7 @@ test("the icon refresh replaces only the image child", () => {
   const icons = readText("ui", "shared", "icons.ts")
   const refresh = functionBody(icons, "const refresh = ()")
   assert.match(refresh, /clear\(\)/)
-  assert.match(refresh, /captureIcon\(variant, size\)/)
+  assert.match(refresh, /captureIcon\(id\)/)
   assert.match(refresh, /self\.prepend\(icon\)/)
   assert.doesNotMatch(refresh, /set_text|set_visible|\.visible\s*=/)
   assert.doesNotMatch(refresh, /destroy|remove_window|add_window/)

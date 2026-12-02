@@ -1620,7 +1620,7 @@ export function ClassicWindow(
                 orientation={Gtk.Orientation.HORIZONTAL}
                 halign={Gtk.Align.CENTER}
                 valign={Gtk.Align.CENTER}
-                $={withIcon("camera", 18, iconSlots)}
+                $={withIcon("capture-camera", iconSlots)}
               />
             </button>
             <button
@@ -1632,7 +1632,7 @@ export function ClassicWindow(
                 orientation={Gtk.Orientation.HORIZONTAL}
                 halign={Gtk.Align.CENTER}
                 valign={Gtk.Align.CENTER}
-                $={withIcon("video", 18, iconSlots)}
+                $={withIcon("capture-video", iconSlots)}
               />
             </button>
             <button
@@ -1669,7 +1669,7 @@ export function ClassicWindow(
                 orientation={Gtk.Orientation.HORIZONTAL}
                 halign={Gtk.Align.CENTER}
                 valign={Gtk.Align.CENTER}
-                $={withIcon("camera", 18, iconSlots)}
+                $={withIcon("capture-camera", iconSlots)}
               />
             </button>
             <button
@@ -1684,7 +1684,7 @@ export function ClassicWindow(
                 orientation={Gtk.Orientation.HORIZONTAL}
                 halign={Gtk.Align.CENTER}
                 valign={Gtk.Align.CENTER}
-                $={withIcon("video", 18, iconSlots)}
+                $={withIcon("capture-video", iconSlots)}
               />
             </button>
 

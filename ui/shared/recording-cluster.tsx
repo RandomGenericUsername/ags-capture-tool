@@ -9,16 +9,13 @@
 // ---------------------------------------------------------------------------
 
 import { Gtk } from "ags/gtk4"
-// The live-manifest chain (REQ-153): the same `capture-tool` / `dark-glass`
-// ref as the window rail, resolved against the manifest the runtime EMITS at
+// The live-manifest chain (REQ-153): the cluster's three glyph slots come from
+// `icon-consumer.yaml` (`capture-pause`, `capture-play`, `capture-stop`) and
+// resolve against the manifest the runtime EMITS at
 // `$XDG_STATE_HOME/dotfiles/current/icons/icons.json` rather than the bundled
 // projection. The ref types/constructors are the pure port.
 import { runtimeResolveIcon } from "ags-platform/adapters/icon-runtime"
-import {
-  iconByVariant,
-  type IconRef,
-  type IconSource,
-} from "ags-platform/ports/icon-source"
+import type { IconSource } from "ags-platform/ports/icon-source"
 import type { ClusterLabels } from "ags-platform/ports/capture-cluster"
 import {
   hudControlPlacement,
@@ -27,6 +24,7 @@ import {
   type RecordingHudState,
 } from "../../domain/recording-hud"
 import { appearanceRegistry } from "../appearance"
+import { captureSlotRef, type CaptureSlotId } from "./icons"
 
 export interface RecordingClusterState {
   hud: RecordingHudState
@@ -61,19 +59,15 @@ const DEFAULT_LABELS: ResolvedLabels = {
   stop: "Stop",
 }
 
-type ClusterIcon = "pause" | "play" | "stop"
+type ClusterSlot = Extract<CaptureSlotId, "capture-pause" | "capture-play" | "capture-stop">
 
 /**
- * The cluster's panel glyphs are the `capture-tool` group on the `dark-glass`
- * surface (one single-surface group in the corpus, so the artifact keeps its
- * unprefixed `<stem>.svg` name). One ref for all three: the surface is
- * declared here, not repeated at every draw.
+ * Draw one cluster glyph by its manifest slot. The slot owns group/surface/
+ * variant; the toggle picks the slot by paused state.
  */
-const CLUSTER_ICON: IconRef<ClusterIcon> = iconByVariant(
-  "capture-tool",
-  "dark-glass",
-  (variant: ClusterIcon) => variant,
-)
+function clusterIcon(id: ClusterSlot): IconSource | null {
+  return runtimeResolveIcon(captureSlotRef(id), id)
+}
 
 /** Draw a tagged `IconSource`; a blank clears the image instead of throwing. */
 function applyIconSource(image: Gtk.Image | null, source: IconSource | null): void {
@@ -110,13 +104,13 @@ export function RecordingCluster(
   let popupStopImage: Gtk.Image | null = null
 
   function refreshToggleIcons(): void {
-    const source = runtimeResolveIcon(CLUSTER_ICON, paused ? "play" : "pause")
+    const source = clusterIcon(paused ? "capture-play" : "capture-pause")
     applyIconSource(inlineToggleImage, source)
     applyIconSource(popupToggleImage, source)
   }
 
   function refreshStopIcons(): void {
-    const source = runtimeResolveIcon(CLUSTER_ICON, "stop")
+    const source = clusterIcon("capture-stop")
     applyIconSource(inlineStopImage, source)
     applyIconSource(popupStopImage, source)
   }

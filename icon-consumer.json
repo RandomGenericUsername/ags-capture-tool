@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "id": "capture",
+  "slots": [
+    {
+      "id": "capture-camera",
+      "group": "capture-tool",
+      "surface": "dark-glass",
+      "variant": "camera",
+      "size": 18
+    },
+    {
+      "id": "capture-video",
+      "group": "capture-tool",
+      "surface": "dark-glass",
+      "variant": "video",
+      "size": 18
+    },
+    {
+      "id": "capture-pause",
+      "group": "capture-tool",
+      "surface": "dark-glass",
+      "variant": "pause",
+      "size": 16
+    },
+    {
+      "id": "capture-play",
+      "group": "capture-tool",
+      "surface": "dark-glass",
+      "variant": "play",
+      "size": 16
+    },
+    {
+      "id": "capture-stop",
+      "group": "capture-tool",
+      "surface": "dark-glass",
+      "variant": "stop",
+      "size": 16
+    }
+  ],
+  "panels": [
+    {
+      "id": "capture-window",
+      "label": "Capture window",
+      "trigger": {
+        "slot": "capture-camera",
+        "open": "captureOpen"
+      },
+      "elements": [
+        {
+          "kind": "icon",
+          "id": "capture-window-camera",
+          "slot": "capture-camera"
+        },
+        {
+          "kind": "icon",
+          "id": "capture-window-video",
+          "slot": "capture-video"
+        },
+        {
+          "kind": "icon",
+          "id": "capture-window-pause",
+          "slot": "capture-pause"
+        },
+        {
+          "kind": "icon",
+          "id": "capture-window-play",
+          "slot": "capture-play"
+        },
+        {
+          "kind": "icon",
+          "id": "capture-window-stop",
+          "slot": "capture-stop"
+        }
+      ]
+    }
+  ],
+  "scripts": [
+    {
+      "id": "notify-camera",
+      "group": "capture-tool",
+      "variant": "camera-accent"
+    },
+    {
+      "id": "notify-video",
+      "group": "capture-tool",
+      "variant": "video-accent"
+    },
+    {
+      "id": "notify-warning",
+      "group": "capture-tool",
+      "variant": "warning-caution"
+    }
+  ]
+}

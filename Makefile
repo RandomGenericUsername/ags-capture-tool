@@ -1,17 +1,18 @@
-.PHONY: help platform-dev contracts-dev deps types test-deps test conformance backend ci bundle typecheck gates clean
+.PHONY: help platform-dev contracts-dev deps types test-deps test conformance backend ci bundle typecheck gates consumer consumer-check clean
 
-# The program tuple this app builds/tests against (AD-31/AD-34). v1.8.1 is the
-# surface-aware icon chain (`IconRef.surface`, `iconByStateKey(group, surface,
-# key)` / `iconByVariant(group, surface, fn)`, `schemaVersion: 2` manifest gate)
-# resolved through the LIVE runtime manifest
-# (`runtimeResolveIcon` / `runtimeResolveVariant` from
-# `ags-platform/adapters/icon-runtime`, the bundled projection only as the
-# pre-converge fallback) plus the tool-side consumer declaration
-# (`ports/icon-consumers`, `category.surface ?? ICON_SURFACE_FOR_CONTEXT`), on
-# the Generations v3 appearance tuple; contracts v0.12.0 ships the required
-# window group. The tuple is LOCAL-ONLY in this run: local gates symlink it
-# from .dev/ (gitignored), CI checks out the tags explicitly.
-AGS_PLATFORM_VERSION := v1.8.1
+# The program tuple this app builds/tests against (AD-31/AD-34). v1.9.0 adds
+# the typed CONSUMER MANIFEST (doc 118 §4): `ports/consumer-manifest`
+# (`readConsumerManifest`, `lintConsumerManifest`, `readConsumerRegistry`,
+# `lintConsumerNames`) and the dotfiles-assets v1.5.0 corpus projection. This
+# app authors ONE `icon-consumer.yaml` (OPS-015): the `capture-window` panel,
+# five AGS slots and the notifier `scripts:` section. `make consumer` builds
+# `icon-consumer.json` + `consumer-registry.json`; the app resolves slots from
+# the JSON and the Python notifier keeps its own constants. The live RUNTIME
+# icon source (`adapters/icon-runtime`, REQ-153) is unchanged. contracts
+# v0.12.0 ships the required window group. The tuple is LOCAL-ONLY in this run:
+# local gates symlink it from .dev/ (gitignored), CI checks out the tags
+# explicitly.
+AGS_PLATFORM_VERSION := v1.9.0
 CONTRACTS_VERSION := v0.12.0
 AGS_PLATFORM_REPO := https://github.com/RandomGenericUsername/ags-platform.git
 AGS_PLATFORM_DEV ?=
@@ -28,11 +29,13 @@ help:
 	@echo "make backend      Python backend pytest suite (needs uv)"
 	@echo "make typecheck    desktop-stack tsc gate (LOCAL; needs ags + GIR)"
 	@echo "make bundle       ags bundle smoke build (LOCAL; needs ags)"
-	@echo "make ci           stock-runner gates: test + conformance + backend"
-	@echo "make gates        all local gates: ci + bundle + typecheck"
+	@echo "make ci           stock-runner gates: test + conformance + backend + consumer-check"
+	@echo "make gates        all local gates: ci (incl. consumer-check) + bundle + typecheck"
+	@echo "make consumer     regenerate icon-consumer.json + consumer-registry.json from the YAML"
+	@echo "make consumer-check  fail when the generated consumer artifacts are stale"
 	@echo ""
-	@echo "Local-only platform v1.8.1 / contracts v0.12.0 tuple: put checkouts/symlinks at"
-	@echo "  .dev/ags-platform/v1.8.1  (or AGS_PLATFORM_DEV=/path/to/ags-platform)"
+	@echo "Local-only platform v1.9.0 / contracts v0.12.0 tuple: put checkouts/symlinks at"
+	@echo "  .dev/ags-platform/v1.9.0  (or AGS_PLATFORM_DEV=/path/to/ags-platform)"
 	@echo "and .dev/contracts/v0.12.0 (make conformance links ../contracts, or set CONTRACTS_ROOT)."
 
 # The platform shortcut. It MUST point outside node_modules: Node refuses to
@@ -78,16 +81,15 @@ contracts-dev:
 	fi; \
 	[ -f "$(CONTRACTS_FETCH_DIR)/schemas/ags-app-manifest.schema.json" ] || { echo "FAIL: contracts-dev: no schema at $(CONTRACTS_FETCH_DIR)" >&2; exit 1; }
 
-# TypeScript for the local typecheck and stock test-typecheck, plus the `yaml`
-# parser the consumer-declaration test uses to read `icon-consumers.yaml` (the
-# declaration is YAML by convention; a hand-rolled parser in a test would be
-# the thing under test). Installed --no-save so no lockfile or node_modules is
-# committed. ONE install command: a second `npm install --no-save` would prune
-# the first as extraneous.
+# TypeScript for the local typecheck and stock test-typecheck. The consumer
+# gate reads the BUILT `icon-consumer.json`, so no YAML parser is needed here
+# (the YAML→JSON bridge uses the host `python3` + PyYAML). Installed --no-save
+# so no lockfile or node_modules is committed. ONE install command: a second
+# `npm install --no-save` would prune the first as extraneous.
 deps:
-	@if [ ! -x node_modules/.bin/tsc ] || [ ! -d node_modules/yaml ]; then \
-		echo "==> deps: installing typescript@5.9 + yaml@2 (npm install --no-save, gitignored)"; \
-		npm install --no-save --no-package-lock typescript@5.9 yaml@2 >/dev/null || exit 1; \
+	@if [ ! -x node_modules/.bin/tsc ]; then \
+		echo "==> deps: installing typescript@5.9 (npm install --no-save, gitignored)"; \
+		npm install --no-save --no-package-lock typescript@5.9 >/dev/null || exit 1; \
 	fi
 
 # @types/node lives under tests/ on purpose: the app config pins `"types": []`,
@@ -142,7 +144,27 @@ backend:
 	uv run --with pytest pytest tests/python -q
 
 # Stock-runner gate: exactly what CI runs. No AGS, no GTK, no generated GIR.
-ci: test conformance backend
+ci: test conformance backend consumer-check
+
+# The two generated consumer artifacts, from the AUTHORED manifest (OPS-015).
+# The generator converts icon-consumer.yaml to JSON with the host python3 +
+# PyYAML (no npm YAML dependency in the app), derives the code registry from
+# `lib/consumer-registry.ts`, validates both with the platform readers and
+# lints the corpus (including the notifier `scripts:` variants). `--check` is
+# the drift gate a hand edit cannot pass.
+consumer: platform-dev
+	@command -v node >/dev/null || { echo "FAIL: consumer: node is not on PATH" >&2; exit 1; }
+	@command -v python3 >/dev/null || { echo "FAIL: consumer: python3 is not on PATH" >&2; exit 1; }
+	@python3 -c 'import yaml' 2>/dev/null || { echo "FAIL: consumer: python3 PyYAML is missing" >&2; exit 1; }
+	@echo "==> consumer: node scripts/gen-icon-consumer.mjs"
+	node scripts/gen-icon-consumer.mjs
+
+consumer-check: platform-dev
+	@command -v node >/dev/null || { echo "FAIL: consumer-check: node is not on PATH" >&2; exit 1; }
+	@command -v python3 >/dev/null || { echo "FAIL: consumer-check: python3 is not on PATH" >&2; exit 1; }
+	@python3 -c 'import yaml' 2>/dev/null || { echo "FAIL: consumer-check: python3 PyYAML is missing" >&2; exit 1; }
+	@echo "==> consumer-check: node scripts/gen-icon-consumer.mjs --check"
+	node scripts/gen-icon-consumer.mjs --check
 
 # AGS bundle smoke build. Catches an esbuild resolution/import error the pure
 # tests cannot see; LOCAL because it needs the ags CLI.

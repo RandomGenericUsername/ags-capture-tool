@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased — authored consumer manifest (OPS-015)
+
+- Replace the tool-side `icon-consumers.yaml` with the ONE authored
+  `icon-consumer.yaml` (doc 118 §4; platform v1.9.0): the `capture-window`
+  panel, five slots (`capture-camera`, `capture-video`, `capture-pause`,
+  `capture-play`, `capture-stop`; group `capture-tool`, surface `dark-glass`,
+  literal variants) and a `scripts:` section declaring the preserved Python
+  notifier's three variants (`camera-accent`, `video-accent`,
+  `warning-caution`).
+- `make consumer` builds `icon-consumer.json` + `consumer-registry.json` from
+  the authored YAML with the host `python3` + PyYAML, validating both with the
+  platform readers and linting the corpus (slots and script variants).
+  `make consumer-check` is the drift gate and part of `make ci`.
+- `ui/shared/icons.ts` and `ui/shared/recording-cluster.tsx` resolve SLOTS from
+  the manifest instead of hardcoding `("capture-tool", "dark-glass")`; a
+  missing slot falls back to the pre-manifest address/size. The text-label
+  fallback is unchanged.
+- The Python notifier keeps its own constants and does not read the manifest:
+  the `scripts:` section declares the usage for the engine/bench.
+- New `tests/ts/consumer-manifest.test.ts` covers manifest shape, corpus lint,
+  registry, slot lookup and the source bindings.
+- Bump the local/CI `ags-platform` pin to `v1.9.0`; `contracts` stays
+  `v0.12.0`.
+
 ## v0.7.4 — 2026-12-01
 
 Every icon resolution moves to the LIVE manifest the runtime emits, the app

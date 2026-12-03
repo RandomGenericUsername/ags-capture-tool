@@ -2,7 +2,7 @@
 id: OPS-016
 title: "Load the runtime consumer manifest with a bundled fallback"
 kind: ops-task
-status: in-progress
+status: done
 lane: direct
 links:
   openspec: none
@@ -62,15 +62,26 @@ composition edit here).
 
 ## Evidence
 
-- Pending: `make gates` on the fresh worktree.
+- `make gates` exits 0 on the fresh worktree (`/tmp/opencode/ops016-gates.log`):
+  unit 10 pass, validation 2 pass, TS 422 pass (up from 418; the four new
+  runtime-manifest tests are in `tests/ts/consumer-manifest.test.ts`),
+  conformance 17 pass, backend 114 passed, `consumer-check` current (5 slots /
+  1 panel / 3 scripts / 1 state), bundle 2,431,072 B, typecheck 0 errors in
+  tree (28 tolerated `/usr/share/ags/js` errors, 0 platform errors).
+- `make platform-dev` links `.dev/ags-platform/v1.9.1` (local checkout) into
+  `node_modules/ags-platform`; the pin is asserted by
+  `tests/app-contract.test.mjs` (`v1.9.1` / `v0.12.0`).
+- New tests execute the real pure modules: runtime preferred, missing →
+  bundled, invalid → bundled, registry mismatch → bundled, and slot resolution
+  through the selected manifest.
 
 ## Commits
 
 | Commit | Subject |
 | --- | --- |
-| pending | `docs(OPS-016): file the runtime consumer-manifest ticket` |
-| pending | `feat(OPS-016): load the runtime consumer manifest with a bundled fallback` |
-| pending | `docs(OPS-016): record the runtime consumer-manifest evidence` |
+| `bb9f3e4` | `docs(OPS-016): file the runtime consumer-manifest ticket` |
+| `b75f9c9` | `feat(OPS-016): load the runtime consumer manifest with a bundled fallback` |
+| this closeout commit | `docs(OPS-016): record the runtime consumer-manifest evidence` |
 
 ## Deviations / notes
 
@@ -78,11 +89,15 @@ composition edit here).
   binding), not in `lib/consumer.ts`; the pure registry selection seam was
   added to `lib/consumer.ts` so the stock Node suite can exercise it without
   GLib.
+- The platform adapter (`loadRuntimeConsumerManifest`) already warns once when
+  a present runtime file is unusable; the app logs only its own registry
+  mismatch (`registryMismatch`) once, so each cause is logged exactly once.
 - No composition pin edit here: the `apps.yaml` capture pin is reported, not
   edited.
 
 ## Status
 
-In progress on `ticket/OPS-016-runtime-consumer-manifest`; worktree
-`.worktrees/OPS-016/`, base `3d78506` (main, `v0.8.0`). Only this repository is
-modified.
+Complete on `ticket/OPS-016-runtime-consumer-manifest`; worktree
+`.worktrees/OPS-016/`, base `3d78506` (main, `v0.8.0`). Tagged annotated patch
+release `v0.8.1`, merged fast-forward to `main`; `main` and the tag are pushed.
+Only this repository was modified.

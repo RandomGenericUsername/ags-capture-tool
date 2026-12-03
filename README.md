@@ -52,7 +52,7 @@ Node in the stock-runner gates.
 ## Appearance plane
 
 The app consumes the Generations v3 Appearance plane (`contracts` v0.12.0 /
-`ags-platform` v1.9.0). Palette, skin and mode are ONE immutable generation
+`ags-platform` v1.9.1). Palette, skin and mode are ONE immutable generation
 behind `$XDG_STATE_HOME/dotfiles/current`. One module-level
 `createAppearance({ configDir: "ags-capture" })` watches that one hop, verifies
 `current/manifest.json`, reads `current/appearance/ags-capture.css` plus
@@ -93,7 +93,13 @@ constants. The AGS app authors ONE `icon-consumer.yaml` (version 1, id
 plus a `scripts:` section declaring the notifier's three variants for the
 engine/bench. `make consumer` builds `icon-consumer.json` +
 `consumer-registry.json`; the widgets resolve slots from the JSON, not from a
-hardcoded group/surface.
+hardcoded group/surface. At startup `ui/shared/consumer.ts` reads the
+provisioned/bench-written projection at
+`$XDG_DATA_HOME/dotfiles/icon-consumers/capture.json` first
+(`loadRuntimeConsumerManifest`, platform v1.9.1), checks its code names against
+the build registry and falls back to the bundled JSON when the file is missing,
+invalid or unmatched. A present-but-unusable file is logged once; startup stays
+non-fatal.
 
 ## Runtime contract: `appearance-refresh`
 
@@ -135,13 +141,13 @@ appearance provider reloads.
 
 ## Local development
 
-The program tuple is `ags-platform` `v1.9.0` / `contracts` `v0.12.0`, local-only
+The program tuple is `ags-platform` `v1.9.1` / `contracts` `v0.12.0`, local-only
 in this run. The local gates symlink both under `.dev/` (gitignored): the
 platform from `../ags-platform`, and contracts from `../contracts` via `make
 conformance`.
 
 ```sh
-ln -s ../../../ags-platform .dev/ags-platform/v1.9.0   # or use AGS_PLATFORM_DEV
+ln -s ../../../ags-platform .dev/ags-platform/v1.9.1   # or use AGS_PLATFORM_DEV
 make test          # pure unit + copied app tests (Node only)
 make consumer      # regenerate icon-consumer.json + consumer-registry.json
 make consumer-check  # fail when the generated consumer artifacts are stale

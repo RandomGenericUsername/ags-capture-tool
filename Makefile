@@ -7,12 +7,14 @@
 # app authors ONE `icon-consumer.yaml` (OPS-015): the `capture-window` panel,
 # five AGS slots and the notifier `scripts:` section. `make consumer` builds
 # `icon-consumer.json` + `consumer-registry.json`; the app resolves slots from
-# the JSON and the Python notifier keeps its own constants. The live RUNTIME
-# icon source (`adapters/icon-runtime`, REQ-153) is unchanged. contracts
-# v0.12.0 ships the required window group. The tuple is LOCAL-ONLY in this run:
-# local gates symlink it from .dev/ (gitignored), CI checks out the tags
-# explicitly.
-AGS_PLATFORM_VERSION := v1.9.0
+# the JSON and the Python notifier keeps its own constants. v1.9.1 adds the
+# runtime manifest loader (`loadRuntimeConsumerManifest`, REQ-155): the app
+# reads the provisioned/bench-written projection first and falls back to the
+# bundled JSON. The live RUNTIME icon source (`adapters/icon-runtime`, REQ-153)
+# is unchanged. contracts v0.12.0 ships the required window group. The tuple is
+# LOCAL-ONLY in this run: local gates symlink it from .dev/ (gitignored), CI
+# checks out the tags explicitly.
+AGS_PLATFORM_VERSION := v1.9.1
 CONTRACTS_VERSION := v0.12.0
 AGS_PLATFORM_REPO := https://github.com/RandomGenericUsername/ags-platform.git
 AGS_PLATFORM_DEV ?=
@@ -34,8 +36,8 @@ help:
 	@echo "make consumer     regenerate icon-consumer.json + consumer-registry.json from the YAML"
 	@echo "make consumer-check  fail when the generated consumer artifacts are stale"
 	@echo ""
-	@echo "Local-only platform v1.9.0 / contracts v0.12.0 tuple: put checkouts/symlinks at"
-	@echo "  .dev/ags-platform/v1.9.0  (or AGS_PLATFORM_DEV=/path/to/ags-platform)"
+	@echo "Local-only platform v1.9.1 / contracts v0.12.0 tuple: put checkouts/symlinks at"
+	@echo "  .dev/ags-platform/v1.9.1  (or AGS_PLATFORM_DEV=/path/to/ags-platform)"
 	@echo "and .dev/contracts/v0.12.0 (make conformance links ../contracts, or set CONTRACTS_ROOT)."
 
 # The platform shortcut. It MUST point outside node_modules: Node refuses to

@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.8.1 — 2026-12-03 — runtime consumer manifest (OPS-016)
+
+- `ui/shared/consumer.ts` now reads the runtime consumer-manifest projection at
+  `$XDG_DATA_HOME/dotfiles/icon-consumers/capture.json` first through
+  `loadRuntimeConsumerManifest` (`ags-platform/adapters/consumer-runtime`,
+  platform v1.9.1), and keeps the bundled `icon-consumer.json` as the fallback.
+  Provisioning writes the projection; the bench can write it to apply an edit
+  live, and the app applies it on restart.
+- The loaded manifest's code names are linted against
+  `consumer-registry.json` (`lintConsumerNames`); a mismatch falls back to the
+  bundled manifest. A missing runtime file is normal and silent; a
+  present-but-unusable file logs its `issue` once. Startup stays non-fatal.
+- New tests cover runtime preferred, missing → bundled, invalid → bundled,
+  registry mismatch → bundled, and slot resolution through the selected
+  manifest.
+- Bump the local/CI `ags-platform` pin to `v1.9.1`; `contracts` stays
+  `v0.12.0`.
+
 ## Unreleased — authored consumer manifest (OPS-015)
 
 - Replace the tool-side `icon-consumers.yaml` with the ONE authored

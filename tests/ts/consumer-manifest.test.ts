@@ -32,8 +32,14 @@ import {
   readConsumerManifest,
   readConsumerRegistry,
 } from "ags-platform/ports/consumer-manifest"
+import { loadRuntimeConsumerManifest as loadRuntimeConsumerManifestCore } from "ags-platform/ports/consumer-runtime"
 import { readIconGroup } from "ags-platform/ports/icon-manifest"
-import { captureGlyph, FALLBACK_GLYPHS, type CaptureSlotId } from "../../lib/consumer.ts"
+import {
+  captureGlyph,
+  FALLBACK_GLYPHS,
+  selectConsumerManifest,
+  type CaptureSlotId,
+} from "../../lib/consumer.ts"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, "..", "..")
@@ -138,6 +144,99 @@ test("the slot lookup resolves the manifest address and size, with the fallback 
     assert.deepEqual(captureGlyph(null, id), FALLBACK_GLYPHS[id])
   }
 });
+
+test("the runtime manifest is preferred and its slots resolve", () => {
+  const runtime = {
+    ...MANIFEST,
+    slots: MANIFEST.slots.map((slot, index) =>
+      index === 0 ? { ...slot, size: 21 } : slot,
+    ),
+  }
+  const selected = selectConsumerManifest(
+    loadRuntimeConsumerManifestCore(runtime, MANIFEST, "capture"),
+    MANIFEST,
+    REGISTRY,
+    "capture",
+  )
+  assert.equal(selected.source, "runtime")
+  assert.equal(captureGlyph(selected.manifest, "capture-camera").size, 21)
+  for (const slot of selected.manifest.slots) {
+    assert.deepEqual(captureGlyph(selected.manifest, slot.id as CaptureSlotId), {
+      group: slot.group,
+      surface: slot.surface,
+      variant: slot.variant,
+      size: slot.size,
+    })
+  }
+})
+
+test("a missing or invalid runtime manifest falls back to the bundled copy", () => {
+  const missing = selectConsumerManifest(
+    loadRuntimeConsumerManifestCore(undefined, MANIFEST, "capture"),
+    MANIFEST,
+    REGISTRY,
+    "capture",
+  )
+  assert.equal(missing.source, "bundled")
+  assert.deepEqual(captureGlyph(missing.manifest, "capture-camera"), {
+    group: "capture-tool",
+    surface: "dark-glass",
+    variant: "camera",
+    size: 18,
+  })
+
+  const invalid = selectConsumerManifest(
+    loadRuntimeConsumerManifestCore({ version: 99 }, MANIFEST, "capture"),
+    MANIFEST,
+    REGISTRY,
+    "capture",
+  )
+  assert.equal(invalid.source, "bundled")
+  assert.match(invalid.issue ?? "", /runtime manifest is invalid/)
+  assert.deepEqual(captureGlyph(invalid.manifest, "capture-camera"), {
+    group: "capture-tool",
+    surface: "dark-glass",
+    variant: "camera",
+    size: 18,
+  })
+})
+
+test("a runtime manifest whose names miss the registry falls back to bundled", () => {
+  const runtime = {
+    ...MANIFEST,
+    panels: MANIFEST.panels.map((panel) => ({
+      ...panel,
+      trigger: { ...panel.trigger, open: "notRegistered" },
+    })),
+  }
+  const loaded = loadRuntimeConsumerManifestCore(runtime, MANIFEST, "capture")
+  assert.equal(loaded.source, "runtime")
+  assert.notDeepEqual(lintConsumerNames(loaded.manifest, REGISTRY), [])
+
+  const selected = selectConsumerManifest(loaded, MANIFEST, REGISTRY, "capture")
+  assert.equal(selected.source, "bundled")
+  assert.equal(selected.registryMismatch, true)
+  assert.match(selected.issue ?? "", /registry/)
+  assert.deepEqual(lintConsumerNames(selected.manifest, REGISTRY), [])
+  assert.deepEqual(captureGlyph(selected.manifest, "capture-camera"), {
+    group: "capture-tool",
+    surface: "dark-glass",
+    variant: "camera",
+    size: 18,
+  })
+})
+
+test("the app binds the runtime loader and lints it against the registry", () => {
+  const source = read("ui", "shared", "consumer.ts")
+  assert.match(source, /from "ags-platform\/adapters\/consumer-runtime"/)
+  assert.match(source, /loadRuntimeConsumerManifest\(CONSUMER_ID, manifestData\)/)
+  assert.match(source, /selectConsumerManifest\(/)
+  assert.match(source, /registryMismatch === true/)
+
+  const selection = read("lib", "consumer.ts")
+  assert.match(selection, /lintConsumerNames\(loaded\.manifest, registry\)/)
+  assert.match(selection, /loadRuntimeConsumerManifest as loadRuntimeConsumerManifestCore/)
+})
 
 test("the AGS widgets resolve through the slot, not a hardcoded group/surface ref", () => {
   const icons = read("ui", "shared", "icons.ts")
